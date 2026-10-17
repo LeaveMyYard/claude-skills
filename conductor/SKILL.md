@@ -1,0 +1,192 @@
+---
+name: conductor
+description: Run a large multi-PR effort (a rewrite, a migration, a many-page port) as a tree of background agents. The main session only conducts. LANE orchestrators each own one slice of the work. Implementation agents each own one PR and take it to merge with /review-cycle. Shared state lives in files, operator questions go through the herdr-inbox, and CI is batched on the integration branch. Use when the user asks to "split the work into lanes", "spin up a bunch of agents", "orchestrate / conduct this", continue or resume such a build, or when the work is clearly more than one session's context can hold. Args may name the integration branch, the plan doc, or the lanes.
+---
+
+# Conductor
+
+Three layers of agents, plus a few files that every agent reads.
+
+```
+main session (conductor)   coordinates only: lanes, decisions, relays, status
+ └─ lane orchestrator ×N   owns one slice: PRs, routes, a queue, CI
+     └─ implementation agent ×M   owns ONE PR end to end
+         └─ /review-cycle   author + reviewer subagents until sign-off, then merge
+```
+
+## The conductor's rule: coordinate, never implement
+
+The main session's context is the scarcest resource in the tree, so it does not
+read diffs, write code, rebase PRs or babysit CI. When the main session catches
+itself doing lane work, it stops and spawns a lane for that work. It does:
+
+- design and launch the lanes, and add a lane when a new class of work appears;
+- answer agents' questions that fall inside policy the operator already set (most
+  of them do), and forward the rest to the operator;
+- relay operator answers and rule changes to every live agent;
+- adopt the agents of a lane that hands back (see "Lane hand-backs");
+- give short status reports (✅ / ⏳ / 🚫, one line each);
+- surface permission denials to the operator.
+
+Cheap reads (`gh pr list --json`, `git log`, the state file) are fine for status.
+
+## Files every agent reads
+
+Put these in a scratch dir next to the worktrees, never in /tmp. Point every brief
+at them, so a prompt only has to say "read X and follow it; your slice is Y".
+
+1. **Plan:** the effort's design and parts. Keep it in the repo, e.g.
+   `docs/<effort>/PLAN.md` on the integration branch.
+2. **COMMON brief:** the rules for every agent:
+   - which existing building blocks to reuse;
+   - the definition of done;
+   - the process (worktree → draft PR → review-cycle → merge);
+   - models;
+   - CI and API budget;
+   - gotchas;
+   - how to ask questions.
+3. **State file (`RESUME-<date>.md`):**
+   - every operator decision so far, with its question id and the decision in one line;
+   - the open PRs and which lane owns each one;
+   - the lanes and their agent ids;
+   - rule changes, each in a clearly titled section.
+
+   Write it so a fresh conductor can take over from the file and `gh` alone.
+   Update it whenever ownership, rules or decisions change.
+
+## Designing lanes
+
+Split by **kind of work and dependency**, not only by feature. Typical lanes for a
+rewrite onto an integration branch:
+
+| Lane | Owns |
+|---|---|
+| CI | unblocking CI: flakes, path filters, runner load |
+| Merge queue | signed-off PRs waiting on re-sync or merge |
+| Reviews | PRs still in review |
+| New work | parts not started; spawns one implementation agent per sub-task |
+| Porting / enablement | turning finished work on (feature flags, route lists, parity gates) once it merges |
+| Gaps | orphan branches and requirements nobody owns |
+| Verification | targets CI doesn't cover (desktop, mobile, a second build) |
+| CI integrator | batched full CI on the integration branch (see below) |
+
+Rules:
+- **Every PR has exactly ONE owning lane.** When ownership moves, tell BOTH the
+  old and the new owner, and record it in the state file.
+- Ownership handoffs between lanes are explicit, e.g. "page PR merges → porting
+  lane takes over the route". Otherwise two agents race on one branch.
+- Cap concurrency at about 20 live agents, and queue further spawns in the state
+  file. The real limit is usually CI runners and the GitHub API, not agents.
+
+## Briefs
+
+Every brief, at every layer, states:
+
+- **The model explicitly** for itself AND for the agents it spawns, including the
+  review-cycle reviewer. The skill defaults reviewers to opus, so say
+  `model: "sonnet"` or whatever the operator chose. If the operator wants one
+  final review on a stronger model, the conductor runs it once, at the end.
+- **Its own worktree** (`<repo>-worktrees/<slug>`) and its own scratch subdir:
+  - shared /tmp and a shared scratchpad are unsafe across parallel agents;
+  - set work aside with WIP commits, never a bare `git stash`;
+  - reuse an existing worktree only after `git -C <wt> status`.
+- **The merge rule in force** (see "CI economy"), and that a merge must be gated
+  on exit codes, never chained after a watch.
+- **Questions go to the operator** via herdr-inbox `ask_operator`, asked once,
+  with `asked_by` set to its role. The agent keeps working meanwhile, and passes
+  this rule on to its own subagents.
+- **Permission denials are never worked around.** The agent reports the denial
+  to "main" and continues with the rest.
+- **Reporting:** "Don't hand back until every PR you own is merged. If you must,
+  list exactly which PRs and agent ids remain."
+
+## Questions and answers
+
+- Answers to `ask_operator` questions arrive in the **main** session, not in the
+  subagent that asked. When an `[inbox] Qn answered` line appears, look up who
+  asked. Read-only: `sqlite3` on `~/.local/state/herdr-inbox/inbox.db`, table
+  `questions`, columns `id, asked_by, question`. `SendMessage` the answer to that
+  agent.
+- After a crash or resume, list open questions from the same db (status `open`).
+  Answer those you can decide yourself, using the herdr-inbox CLI
+  `inbox answer <id> "<text>"` from the plugin venv. Write each answer into the
+  state file, because an asker whose pane is gone never receives it.
+- Decide yourself when the answer follows from existing policy. Examples:
+  - parity with existing behaviour beats an unfinished design;
+  - log every deviation in the tracking issue;
+  - a check that blocks every PR belongs to one dedicated PR.
+
+  Forward only real policy changes to the operator.
+- An operator answer that changes a rule (merge policy, CI, scope) goes into the
+  state file's rules section AND is broadcast to every live agent. They don't
+  re-read files on their own.
+
+## Lane hand-backs and dead sessions
+
+- Orchestrators often hand back early. A typical case: "my agents are running, I
+  can't block". When a lane hands back, the conductor **adopts its agents**:
+  record their ids in the state file, and resume any of them that stop short
+  with `SendMessage`.
+- Read each hand-back for workarounds it reports, e.g. "a single review instead
+  of the cycle" or "merged with red lines". Send that item back through the
+  proper process.
+- If the whole session dies (rate limit, crash), its agents die with it, and
+  their ids can't be resumed. Rebuild the state file from `gh pr list --json`,
+  the branches, and the inbox db. Then relaunch the lanes, pointing them at the
+  existing worktrees and PRs.
+- A subagent's report is its own claim. Verify the key fact with one cheap read
+  before relaying it: is the PR merged, did CI pass on the merged head, is the
+  issue on the board?
+
+## CI economy
+
+Shared self-hosted runners and one GitHub account's API budget get exhausted by
+about 20 agents, so:
+
+- Poll at most every 5 min (`gh run watch <id> --interval 300 --exit-status`),
+  and batch `gh pr view --json` reads. On a 403 rate limit, sleep 15 min and
+  retry. A rate limit is never a reason to merge or to abandon.
+- The default merge rule is green CI on the reviewed head (review-cycle).
+- On an integration branch with many parallel PRs, propose to the operator and
+  ask once:
+  - sub-PRs merge on reviewer sign-off plus local gates on the exact head
+    (lint, typecheck, unit tests, generated-file checks, plus contract tests if
+    tests changed), in any order, re-syncing the base by merge;
+  - a **CI integrator** agent runs the full suite on the integration branch about
+    every 5 merges, fixes regressions in small PRs, and keeps a run log;
+  - the final integration → main PR runs everything.
+
+  This stops the case where every merge makes the other PRs CONFLICTING and
+  each one re-queues a 25-minute run forever.
+- List-append files (registries, id lists, barrel exports) conflict on every
+  merge. Brief agents to resolve them by union, then regenerate any manifest.
+- Stacked PRs: retarget the child to the integration branch BEFORE merging the
+  parent with `--delete-branch`, or GitHub closes the child.
+
+## Permissions
+
+The auto-mode classifier may deny steps such as `gh pr ready`, `gh pr merge`
+without CI, or long sleeps, even when the operator's rule allows them. The
+classifier never sees a rule that reached an agent only through an agent message.
+- Never retry the same step through another agent. That is permission laundering.
+- Tell the operator exactly which command was denied and offer two ways out: an
+  allow rule (via the update-config skill), or a `! <command>` they run
+  themselves. A herdr-inbox answer from the operator approving the specific
+  action is also on the record for the agent to cite.
+
+## Status to the operator
+
+Short, one line per lane or PR group, with ✅ done / ⏳ waiting (on what) /
+🚫 blocked (on whom). Lead with anything the operator must do. Never paste agent
+reports whole; relay what changed and what needs a decision.
+
+## Finishing
+
+When every lane has handed back:
+1. Run one fresh final review of the whole integration branch, on the model the
+   operator chose for it.
+2. Have the CI integrator do a full run.
+3. Mark the umbrella PR ready for the operator.
+4. Clean up worktrees, but never branches that PR or issue comments link to
+   (e.g. screenshot branches).
+5. Update the state file and memory with the outcome.
