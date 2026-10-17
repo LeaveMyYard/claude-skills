@@ -158,6 +158,14 @@ about 20 agents, so:
 
   This stops the case where every merge makes the other PRs CONFLICTING and
   each one re-queues a 25-minute run forever.
+- When batched CI is in force, say **"no CI on branches"** explicitly in every
+  brief: no `gh workflow run`, no dispatches, no re-runs. "Don't wait for PR CI"
+  is not enough, because an older definition of done ("prove it in CI") will win,
+  and agents will dispatch runs on their own branches and burn the budget.
+  Remove the old wording from the COMMON brief when the rule changes.
+- Check which jobs run on hosted runners. A small hosted `plan` job in front of
+  self-hosted shards still eats the hosted budget, and it blocks the whole
+  pipeline when the budget runs out.
 - List-append files (registries, id lists, barrel exports) conflict on every
   merge. Brief agents to resolve them by union, then regenerate any manifest.
 - Stacked PRs: retarget the child to the integration branch BEFORE merging the
