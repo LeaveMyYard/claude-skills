@@ -163,6 +163,13 @@ about 20 agents, so:
 
   This stops the case where every merge makes the other PRs CONFLICTING and
   each one re-queues a 25-minute run forever.
+- The cheapest mode, and the operator's choice once runs piled up, is **local-only**.
+  Each agent runs only the tests its change needs (targeted unit files, the
+  affected e2e modules, the touching contracts) on the workstation. The full suite
+  runs locally only at a milestone, triggered by the conductor. Pipelines trigger
+  only on PRs and pushes to main/develop. Serialize the shared e2e stack with a
+  `flock` lock file named in the COMMON brief. Make sure agents can actually build
+  the local stack (private package tokens, wheelhouse) before relying on it.
 - When batched CI is in force, say **"no CI on branches"** explicitly in every
   brief: no `gh workflow run`, no dispatches, no re-runs. "Don't wait for PR CI"
   is not enough, because an older definition of done ("prove it in CI") will win,
