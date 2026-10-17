@@ -168,6 +168,11 @@ about 20 agents, so:
 The auto-mode classifier may deny steps such as `gh pr ready`, `gh pr merge`
 without CI, or long sleeps, even when the operator's rule allows them. The
 classifier never sees a rule that reached an agent only through an agent message.
+- Each subagent is judged on its own context. A rule the operator gave the
+  conductor (in chat or via an inbox answer) does not reach a subagent's checks
+  unless it is in that agent's brief. When the operator authorizes something
+  explicitly in the main chat, record it **verbatim** in the state file and quote
+  it verbatim, with its scope, in every brief that relies on it.
 - Never retry the same step through another agent. That is permission laundering.
 - Tell the operator exactly which command was denied and offer two ways out: an
   allow rule (via the update-config skill), or a `! <command>` they run
