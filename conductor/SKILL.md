@@ -97,6 +97,15 @@ Every brief, at every layer, states:
   this rule on to its own subagents.
 - **Permission denials are never worked around.** The agent reports the denial
   to "main" and continues with the rest.
+- **Clean up your worktree when you're finished.** Disks fill up fast when dozens
+  of agents each hold a checkout with node_modules, .venv and target dirs. Once
+  your PR is merged (or closed), and nothing is left uncommitted or unpushed,
+  run `git -C <main repo> worktree remove <path>` and then
+  `git -C <main repo> worktree prune`. Use `--force` only when the remaining dirt
+  is build or dependency dirs. Do the same for any review or screenshot worktrees
+  you made. Never delete branches that PR or issue comments link to (e.g.
+  `screenshots/*`). If you hand back before the merge, say which worktree you
+  left and why, so the conductor can remove it later.
 - **Reporting:** "Don't hand back until every PR you own is merged. If you must,
   list exactly which PRs and agent ids remain."
 
@@ -212,6 +221,9 @@ When every lane has handed back:
    operator chose for it.
 2. Have the CI integrator do a full run.
 3. Mark the umbrella PR ready for the operator.
-4. Clean up worktrees, but never branches that PR or issue comments link to
-   (e.g. screenshot branches).
+4. Sweep the worktrees agents left behind. Remove the ones that are clean,
+   pushed or merged, and not in use. Never delete branches that PR or issue
+   comments link to (e.g. screenshot branches). Also sweep stray containers the
+   agents' tests started. During long efforts, do a sweep whenever disk space
+   runs low, not only at the end.
 5. Update the state file and memory with the outcome.
