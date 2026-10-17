@@ -134,6 +134,11 @@ Every brief, at every layer, states:
   their ids can't be resumed. Rebuild the state file from `gh pr list --json`,
   the branches, and the inbox db. Then relaunch the lanes, pointing them at the
   existing worktrees and PRs.
+- A review that is not on the record did not happen. Unless the operator chose
+  the `silent` channel, every reviewer round, including the final sign-off on the
+  exact merged head, must be a PR comment. Before relaying "merged after
+  sign-off", check that the PR has the comment (`gh pr view <n> --json comments`).
+  If it is missing, schedule a post-merge review that posts one.
 - A subagent's report is its own claim. Verify the key fact with one cheap read
   before relaying it: is the PR merged, did CI pass on the merged head, is the
   issue on the board?
