@@ -108,6 +108,30 @@ Every brief, at every layer, states:
   left and why, so the conductor can remove it later.
 - **Reporting:** "Don't hand back until every PR you own is merged. If you must,
   list exactly which PRs and agent ids remain."
+- **The approved design stands.** A brief never changes, narrows or reinterprets an
+  approved design (a different rendering, a dropped state, "store it as X so show
+  X"). If an implementation fact forces a change, ask the operator with a screenshot
+  or sketch of what the screen would then look like, and brief only after the answer.
+
+## User journeys first, and done means shown (operator rule, 2026-12-02)
+
+Slices that each pass their own review still break at the joins between them (one
+slice's link opened on another slice's host, a panel built on another slice's
+storage format). So for any effort with a user-facing feature:
+
+1. **Journeys before slices.** Before the build slices start, one agent writes the
+   feature's user journeys as end-to-end tests in the project's e2e suite (from the
+   ADR or plan: every screen, every button, the real topology of hosts, outside
+   services mocked). They start failing. A slice's PR names the journeys it turns
+   green; the feature is done only when all of them pass.
+2. **One owner of the whole path.** Name one agent (or the integrator) who owns the
+   journeys across slices and the joins between them: hosts, URLs, storage formats,
+   contracts. Slice agents report contract changes to it.
+3. **Done means shown.** After the deploy, the conductor (or a verifier it spawns)
+   walks every journey on the deployed environment in a real browser as the
+   operator would, and records it (GIF or screenshots). Status checks such as curl
+   codes are not a walkthrough. Report "done" to the operator only with that
+   recording; anything that failed is a bug PR, not a footnote.
 
 ## Questions and answers
 
@@ -220,7 +244,8 @@ When every lane has handed back:
 1. Run one fresh final review of the whole integration branch, on the model the
    operator chose for it.
 2. Have the CI integrator do a full run.
-3. Mark the umbrella PR ready for the operator.
+3. Mark the umbrella PR ready for the operator. After the deploy, do the recorded
+   walkthrough ("Done means shown") before reporting done.
 4. Sweep the worktrees agents left behind. Remove the ones that are clean,
    pushed or merged, and not in use. Never delete branches that PR or issue
    comments link to (e.g. screenshot branches). Also sweep stray containers the
