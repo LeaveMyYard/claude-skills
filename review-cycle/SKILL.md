@@ -189,8 +189,10 @@ An `OUT-OF-SCOPE` finding is **never fixed, designed around or turned into new
 slices on the cycle's own authority**, at any severity. The orchestrator raises
 it with the human operator:
 
-- send it through the operator-question channel (herdr-inbox `ask_operator`, or the
-  main session when the inbox is unavailable);
+- send it through the operator-question channel: a top-level orchestrator uses
+  herdr-inbox `ask_operator`; an orchestrator that is itself a subagent sends it to
+  its parent agent, which asks the operator or escalates further (subagents cannot
+  use the inbox);
 - include the finding, why it is out of scope, the rough size of the fix, and the
   options: **keep it in this work's scope** or **defer it as tech debt** (a
   follow-up issue).

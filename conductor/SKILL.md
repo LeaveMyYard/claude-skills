@@ -92,9 +92,13 @@ Every brief, at every layer, states:
   - reuse an existing worktree only after `git -C <wt> status`.
 - **The merge rule in force** (see "CI economy"), and that a merge must be gated
   on exit codes, never chained after a watch.
-- **Questions go to the operator** via herdr-inbox `ask_operator`, asked once,
-  with `asked_by` set to its role. The agent keeps working meanwhile, and passes
-  this rule on to its own subagents.
+- **Questions go to the parent, never the operator.** Subagents cannot use the
+  herdr-inbox (it refuses them). A subagent that cannot decide something sends the
+  question, self-contained with options and a recommendation, to its parent (in its
+  report or by `SendMessage`) and keeps working on what does not depend on it. A
+  parent answers when it can, otherwise escalates to its own parent, rephrased. Only
+  the top-level conductor asks the operator (`ask_operator`). The agent passes this
+  rule on to its own subagents.
 - **Permission denials are never worked around.** The agent reports the denial
   to "main" and continues with the rest.
 - **Clean up your worktree when you're finished.** Disks fill up fast when dozens
@@ -110,8 +114,9 @@ Every brief, at every layer, states:
   list exactly which PRs and agent ids remain."
 - **The approved design stands.** A brief never changes, narrows or reinterprets an
   approved design (a different rendering, a dropped state, "store it as X so show
-  X"). If an implementation fact forces a change, ask the operator with a screenshot
-  or sketch of what the screen would then look like, and brief only after the answer.
+  X"). If an implementation fact forces a change, escalate it (up to the conductor,
+  who asks the operator) with a screenshot or sketch of what the screen would then
+  look like, and brief only after the answer.
 
 ## User journeys first, and done means shown (operator rule, 2026-12-02)
 
@@ -135,11 +140,12 @@ storage format). So for any effort with a user-facing feature:
 
 ## Questions and answers
 
-- Answers to `ask_operator` questions arrive in the **main** session, not in the
-  subagent that asked. When an `[inbox] Qn answered` line appears, look up who
-  asked. Read-only: `sqlite3` on `~/.local/state/herdr-inbox/inbox.db`, table
-  `questions`, columns `id, asked_by, question`. `SendMessage` the answer to that
-  agent.
+- Questions bubble up the tree: implementation agent → lane → conductor. Each
+  level answers what it can from the plan, the ADR and existing policy, and
+  escalates only the rest. The conductor asks the operator via `ask_operator` in
+  the operator's terms (not the subagent's jargon), keeps a note in the state file
+  of which agent is waiting, and when the `[inbox] Qn answered` line arrives,
+  `SendMessage`s the answer down to that agent.
 - After a crash or resume, list open questions from the same db (status `open`).
   Answer those you can decide yourself, using the herdr-inbox CLI
   `inbox answer <id> "<text>"` from the plugin venv. Write each answer into the
