@@ -33,8 +33,8 @@ Skills here are personal-scope: available in every project, and to subagents.
   keeping only why it must be this way and what breaks otherwise.
 - `ui-audit` — audit a web app's rendered UI (every route × state × viewport × theme) with
   automated checks and independent visual reviewers, then fix by component and add a CI gate.
-- `conductor` — run a large multi-PR effort as a tree of background agents: the main
-  session only conducts, lane orchestrators own slices, each implementation agent takes
+- `conductor` — run a multi-PR effort in the shape it needs (solo, a flat team of
+  agents, or lanes); in the lanes shape the main session only conducts, lane orchestrators own slices, each implementation agent takes
   one PR to merge with `review-cycle`; shared state files, inbox relays, batched CI.
 
 `pr-review` and `review-cycle` share review lenses but differ in shape: `pr-review`

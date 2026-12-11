@@ -1,11 +1,29 @@
 ---
 name: conductor
-description: Run a large multi-PR effort (a rewrite, a migration, a many-page port) as a tree of background agents. The main session only conducts. LANE orchestrators each own one slice of the work. Implementation agents each own one PR and take it to merge with /review-cycle. Shared state lives in files, operator questions go through the herdr-inbox, and CI is batched on the integration branch. Use when the user asks to "split the work into lanes", "spin up a bunch of agents", "orchestrate / conduct this", continue or resume such a build, or when the work is clearly more than one session's context can hold. Args may name the integration branch, the plan doc, or the lanes.
+description: Run a multi-PR effort (a rewrite, a migration, a many-page port) in the shape it needs - solo in the main session, a flat team of implementation agents, or a tree of LANE orchestrators - chosen up front and stated with the reason. In team and lanes modes the main session only conducts. LANE orchestrators each own one slice of the work. Implementation agents each own one PR and take it to merge with /review-cycle. Shared state lives in files, operator questions go through the herdr-inbox, and CI is batched on the integration branch. Use when the user asks to "split the work into lanes", "spin up a bunch of agents", "orchestrate / conduct this", continue or resume such a build, or when the work is clearly more than one session's context can hold. Args may name the integration branch, the plan doc, or the lanes.
 ---
 
 # Conductor
 
-Three layers of agents, plus a few files that every agent reads.
+## Choose the shape first
+
+Pick one of three shapes before starting, from the size and spread of the work, and
+state it with a one-line reason in the first status message and the state file. The
+operator can name a shape in the args; that wins.
+
+| Shape | Fits when | How it runs |
+|---|---|---|
+| **Solo** | one PR, or a few small ones in one area; the whole job fits comfortably in one context | the main session does the work in its own worktree and takes each PR through `/review-cycle` (its reviewer is still a separate subagent) |
+| **Team** | several PRs (roughly up to 6) in one area, few enough to track without help | the main session conducts; one implementation agent per PR, each running `/review-cycle`; no lanes |
+| **Lanes** | many PRs, several kinds of work (CI, porting, gaps...), or more live agents than the main session can follow | the full tree below |
+
+Move up a shape when the work outgrows the current one (solo -> team -> lanes), and
+record the switch and its reason in the state file. Don't move down mid-effort;
+running agents keep their owners. The rest of this skill describes the lanes shape;
+team mode uses the same files, briefs, questions, CI and permission rules, minus
+the lane layer.
+
+The lanes shape: three layers of agents, plus a few files that every agent reads.
 
 ```
 main session (conductor)   coordinates only: lanes, decisions, relays, status
@@ -14,11 +32,12 @@ main session (conductor)   coordinates only: lanes, decisions, relays, status
          └─ /review-cycle   author + reviewer subagents until sign-off, then merge
 ```
 
-## The conductor's rule: coordinate, never implement
+## The conductor's rule: coordinate, never implement (team and lanes)
 
-The main session's context is the scarcest resource in the tree, so it does not
+In solo mode the main session does the work itself. In team and lanes modes the
+main session's context is the scarcest resource in the tree, so it does not
 read diffs, write code, rebase PRs or babysit CI. When the main session catches
-itself doing lane work, it stops and spawns a lane for that work. It does:
+itself doing that work, it stops and spawns an agent (in lanes mode, a lane) for it. It does:
 
 - design and launch the lanes, and add a lane when a new class of work appears;
 - answer agents' questions that fall inside policy the operator already set (most

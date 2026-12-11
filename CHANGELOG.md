@@ -3,6 +3,12 @@
 Versions are git tags (`vX.Y.Z`) on this repo, covering all skills together.
 Minor: rule or behaviour changes. Patch: wording only.
 
+## v1.2.0 — 2026-12-11
+
+- `conductor`: picks a shape up front (solo, team, or lanes) from the size and
+  spread of the work and states why; moves up a shape when the work outgrows it.
+  "Coordinate, never implement" applies in team and lanes only.
+
 ## v1.1.0 — 2026-12-11
 
 Prompt audit against Claude Opus 5.5.
