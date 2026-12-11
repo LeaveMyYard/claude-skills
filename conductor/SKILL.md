@@ -56,8 +56,9 @@ at them, so a prompt only has to say "read X and follow it; your slice is Y".
 
 ## Designing lanes
 
-Split by **kind of work and dependency**, not only by feature. Typical lanes for a
-rewrite onto an integration branch:
+Split by **kind of work, dependency, and the context each part needs**, not only by
+feature. Pick the lanes the effort actually needs; for a rewrite onto an integration
+branch they might be:
 
 | Lane | Owns |
 |---|---|
@@ -83,8 +84,8 @@ Rules:
 Every brief, at every layer, states:
 
 - **The model explicitly** for itself AND for the agents it spawns, including the
-  review-cycle reviewer. The skill defaults reviewers to opus, so say
-  `model: "sonnet"` or whatever the operator chose. If the operator wants one
+  review-cycle reviewer. All agents run on `opus`
+  (operator's choice) unless the operator says otherwise. If the operator wants one
   final review on a stronger model, the conductor runs it once, at the end.
 - **Its own worktree** (`<repo>-worktrees/<slug>`) and its own scratch subdir:
   - shared /tmp and a shared scratchpad are unsafe across parallel agents;

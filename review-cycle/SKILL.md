@@ -79,7 +79,7 @@ largest avoidable cost, so the gates are split:
 - Give each checkout a private build directory (for Rust, `CARGO_TARGET_DIR`): a
   shared one has served a stale binary and produced a false pass.
 
-## Risk tiers and models (operator rule, 2026-09-16; reviewers on opus since 2026-09-25)
+## Risk tiers and models (operator rule)
 
 Pick the tier when the PR opens and state it in the PR body. The orchestrator may
 raise it; nobody lowers it mid-cycle.
@@ -87,24 +87,23 @@ raise it; nobody lowers it mid-cycle.
 | Tier | What it covers | Author | Reviewer | Rounds |
 |---|---|---|---|---|
 | **Safety-critical** | anything that can lose data, re-run completed work, bypass a lock or fence, or silently fabricate evidence | `opus` | `opus`, then **one final pass by a fresh `opus` reviewer** after sign-off | full cycle to sign-off |
-| **Normal** | ordinary features and fixes | `sonnet` | `opus` | one review; the re-review checks **only the fix diff**, unless the fix introduces something new |
-| **Docs** | documentation-only PRs | `sonnet` | `opus` | at most two rounds; Low and NIT are recorded, never iterated on |
+| **Normal** | ordinary features and fixes | `opus` | `opus` | one review; the re-review checks **only the fix diff**, unless the fix introduces something new |
+| **Docs** | documentation-only PRs | `opus` | `opus` | at most two rounds; Low and NIT are recorded, never iterated on |
 
-Every review, including the final pass, runs on `opus` (operator, 2026-09-25:
-opus 5.5 is close enough to fable that fable is no longer needed for reviews).
+Every agent, author and reviewer alike, runs on `opus`.
 The final pass is a NEW agent that did not take part in the cycle, so it reads
 the change without the cycle's framing. A final-pass finding of High or above
 goes back through the same author and the same cycle reviewer before the PR
 proceeds. The final pass is one review, not a second loop. Pass the model
 explicitly on every agent spawn; never rely on inheritance.
 
-If agents are organised under a lane lead, the lead runs on `sonnet` and only
+If agents are organised under a lane lead, the lead runs on `opus` and only
 orchestrates: it never writes or reviews code. It exists so the root
 orchestrator's context is not spent relaying routine round traffic.
 
 ## Reporting
 
-Agents report in a fixed shape, ten lines at most, and only on events that need
+Agents report in this fixed shape, and only on events that need
 the next actor: a frozen head, a verdict, a blocker, or a decision.
 
 ```

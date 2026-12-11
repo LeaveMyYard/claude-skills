@@ -13,7 +13,7 @@ one screen, or it does not reach them.
 
 ## Output contract
 
-Target 15 lines. Hard ceiling 25. Sections, in this order, omitting any that are empty:
+Fit on one screen. Sections, in this order, omitting any that are empty:
 
 **Status** — 1–2 lines. What is true now, not what happened.
 
