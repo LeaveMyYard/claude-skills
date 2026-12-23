@@ -3,6 +3,10 @@
 Versions are git tags (`vX.Y.Z`) on this repo, covering all skills together.
 Minor: rule or behaviour changes. Patch: wording only.
 
+## v1.3.1 — 2026-12-24
+
+- `cartoon-hands`: table of contents in the full guide.
+
 ## v1.3.0 — 2026-12-24
 
 - New `gamedev/` folder: `character-model-quality`, `cartoon-hands`,

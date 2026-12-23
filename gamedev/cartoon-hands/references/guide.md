@@ -3,6 +3,20 @@
 Written for stylised animal characters on two legs, with three fingers and a thumb.
 The linked pictures belong to their authors and are for study only. Do not trace them, and do not copy a hand, a pose sheet or a character from them.
 
+## Contents
+
+- [1. The 14 rules](#1-the-14-rules)
+- [2. Target proportions](#2-target-proportions)
+- [3. How to build the hand](#3-how-to-build-the-hand)
+- [4. Poses](#4-poses)
+- [5. Animal hands on two legs](#5-animal-hands-on-two-legs)
+- [6. Mistakes and how to spot them](#6-mistakes-and-how-to-spot-them)
+- [7. 3D tips](#7-3d-tips)
+- [8. Where the sources disagree, and what to choose](#8-where-the-sources-disagree-and-what-to-choose)
+- [9. Pictures worth opening](#9-pictures-worth-opening)
+- [10. Sources](#10-sources)
+- [11. Raw measurements](#11-raw-measurements)
+
 **Who says what.** Every number carries one of these marks:
 
 - **[S]** a source says it, in words or in a data table.
