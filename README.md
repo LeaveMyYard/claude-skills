@@ -36,6 +36,8 @@ Skills here are personal-scope: available in every project, and to subagents.
 - `conductor` — run a multi-PR effort in the shape it needs (solo, a flat team of
   agents, or lanes); in the lanes shape the main session only conducts, lane orchestrators own slices, each implementation agent takes
   one PR to merge with `review-cycle`; shared state files, inbox relays, batched CI.
+- [`gamedev/`](gamedev/README.md) — six skills for stylised game characters: model quality,
+  cartoon hands, shading, animation, cutscenes and cutscene review. Installed separately, see its README.
 
 `pr-review` and `review-cycle` share review lenses but differ in shape: `pr-review`
 is one deep pass producing a report for a person to read; `review-cycle` is an

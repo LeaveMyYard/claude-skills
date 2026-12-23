@@ -3,6 +3,12 @@
 Versions are git tags (`vX.Y.Z`) on this repo, covering all skills together.
 Minor: rule or behaviour changes. Patch: wording only.
 
+## v1.3.0 — 2026-12-24
+
+- New `gamedev/` folder: `character-model-quality`, `cartoon-hands`,
+  `character-shading`, `character-animation`, `cutscene-animation` and
+  `cutscene-review`.
+
 ## v1.2.0 — 2026-12-11
 
 - `conductor`: picks a shape up front (solo, team, or lanes) from the size and
